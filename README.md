@@ -220,6 +220,107 @@ fxt-财务智能助手/
 
 ---
 
+## Web 表单服务器（让业务员在线提交开票申请）
+
+### 工作原理
+
+```
+业务员电脑（浏览器）    →    你的电脑（运行表单服务器）    →    飞书多维表格
+       ↓                            ↓                              ↓
+  填写HTML表单         →    POST /submit 接收数据    →   自动写入 + 生成Word
+```
+
+### 启动方式
+
+**方式一：单次模式（适合临时使用）**
+
+```bash
+cd C:\Users\你的用户名\Desktop\fxt-财务智能助手
+python run_server.py
+```
+
+启动后会自动打开浏览器，等待填写提交。一次提交后服务器关闭。
+
+**方式二：守护进程模式（适合长期部署）**
+
+```bash
+cd C:\Users\你的用户名\Desktop\fxt-财务智能助手
+python server_daemon.py
+```
+
+服务器持续运行，每次提交存为 JSON 文件，由监控脚本自动处理。按 `Ctrl+C` 停止。
+
+### 启动后你会看到
+
+```
+本机访问：http://127.0.0.1:8888/form
+内网访问（发给业务员）：http://192.168.1.100:8888/form
+```
+
+把"内网访问"的链接发给业务员即可。如果配置了公网映射（第六步），公网链接也可以直接发给外部人员。
+
+### 配置说明
+
+| 配置项 | 文件位置 | 说明 |
+|--------|---------|------|
+| 表单密码 | `config/config.yaml` → `form_password` | 访问表单需要的密码 |
+| 公网地址 | `config/config.yaml` → `form_url` | 公网映射后的完整地址 |
+| 服务器端口 | `server_daemon.py` → `PORT` | 默认 8888，可通过环境变量 `FORM_PORT` 修改 |
+
+---
+
+## 提交监控（自动处理表单提交）
+
+### 工作原理
+
+`submission_monitor.py` 在后台运行，每 10 秒扫描 `submissions/` 目录：
+
+```
+检测到新 JSON 文件  →  写入飞书多维表格  →  生成 Word 申请表  →  发送飞书消息通知
+```
+
+### 启动方式
+
+监控脚本会在 `server_daemon.py` 启动时自动拉起。也可以单独启动：
+
+```bash
+cd C:\Users\你的用户名\Desktop\fxt-财务智能助手
+python submission_monitor.py
+```
+
+### 配置说明
+
+| 配置项 | 文件位置 | 说明 |
+|--------|---------|------|
+| Webhook 地址 | `submission_monitor.py` → `WEBHOOK` | 飞书群机器人 Webhook，用于发送提交通知 |
+| 服务器地址 | `submission_monitor.py` → `BASE_URL` | 用于生成 Word 文件下载链接 |
+| 公网表单地址 | `invoice/form_server.py` → `public_url` | 内网部署时的公网访问地址（可选） |
+
+---
+
+## 完整部署工作流
+
+以公网部署为例：
+
+```bash
+# 1. 启动守护进程（表单服务器 + 监控）
+cd C:\Users\你的用户名\Desktop\fxt-财务智能助手
+python server_daemon.py
+
+# 输出：
+# 监控脚本已启动
+# 表单服务器已启动，端口 8888
+# 提交数据保存至: .../submissions/
+# 访问地址: http://0.0.0.0:8888/form
+
+# 2. 将公网链接发给业务员
+# http://你的公网地址/form
+
+# 3. 业务员填写提交 → 自动写入飞书 → 飞书群收到通知
+```
+
+---
+
 ## 常见问题
 
 **Q: 提示"获取 token 失败"？**
