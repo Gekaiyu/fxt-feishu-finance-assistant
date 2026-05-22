@@ -1,0 +1,266 @@
+# fxt-飞书财务助手 统一字段映射配置
+#
+# 开票录入模块 + 周报生成模块 共用
+#
+
+feishu:
+  app_token: {你的多维表格Token}
+
+# ============== 开票录入模块 ==============
+
+# 开票明细表
+invoice:
+  table_id: tblXVeqagPJf0iFy
+  fields:
+    # 收集字段 -> 飞书字段映射
+    request_time:
+      type: split_date
+      fields:
+        - 开票年
+        - 开票月
+        - 开票日
+    payment_mode:
+      field: 项目类型
+      type: select
+    signer:
+      field: 签单人
+      type: text
+    applicant:
+      field: 申请人
+      type: text
+    sign_company:
+      field: 签约公司
+      type: select
+    company_name:
+      field: 公司名称
+      type: text
+    invoice_type:
+      field: 开票类型
+      type: select
+    invoice_amount:
+      field: 开票金额
+      type: number
+    invoice_content:
+      field: 开票内容
+      type: text
+    contract_no:
+      field: 合同编号
+      type: text
+    contract_start:
+      field: 合同期限（始）
+      type: text
+    contract_end:
+      field: 合同期限（止）
+      type: text
+    contract_amount:
+      field: 合同金额
+      type: text
+    service_period:
+      field: 服务期限
+      type: text
+    business_type:
+      field: 业务类型
+      type: select
+    region:
+      field: 所属区域
+      type: select
+    settlement_method:
+      field: 结算方式
+      type: select
+    product_type:
+      field: 产品类型
+      type: text
+    # 固定值字段（回填用）
+    invoice_no:
+      field: 发票号码
+    ex_tax_amount:
+      field: 不含税金额
+    tax_amount:
+      field: 税额
+    invoice_date:
+      field: 开票日期
+
+# ============== 周报生成模块 ==============
+
+# 假设表（产品类型映射）
+assumption:
+  table_id: tbl6WgN9FqcuWEyJ
+  fields:
+    product_type: 产品类型
+    main_business: 主营业务
+    business_type: 业务类型
+
+# 开票明细表（周报读取）
+invoice_report:
+  table_id: tblXVeqagPJf0iFy
+  fields:
+    sequence: 序号
+    customer_name: 公司名称
+    company: 签约公司
+    year: 开票年
+    month: 开票月
+    day: 开票日
+    date: 开票日期
+    business_type: 业务类型
+    main_business: 主营业务
+    product_type: 产品类型
+    amount: 开票金额
+    unpaid_amount: 剩余未收回金额
+
+# 收款明细表
+receipt:
+  table_id: tbl5BuL2wmM3rdWt
+  fields:
+    sequence: 序号
+    customer_name: 公司名称
+    company: 签约公司
+    fallback_company: 归属公司
+    year: 收款年份
+    month: 月
+    day: 日
+    date: 开票日期
+    business_type: 业务类型
+    main_business: 主营业务
+    product_type: 产品类型
+    amount: 销售收入
+
+# 周报汇总表（写入飞书用于仪表盘可视化）
+# 数据来源于：开票明细表 + 收款明细表 → 计算汇总 → 写入此表
+report_summary:
+  table_id: tbl4DKEzd1UgNvxB
+  table_name: 周报汇总
+  # 字段定义（脚本自动创建）
+  fields:
+    周次:
+      type: 1  # 文本
+    周开始日期:
+      type: 5  # 日期
+    周结束日期:
+      type: 5  # 日期
+    板块:
+      type: 3  # 单选
+      options:
+        - 金融
+        - 评估事业线
+        - 综合
+        - 云征收
+    展示项:
+      type: 1  # 文本
+    本周开票金额(万元):
+      type: 2  # 数字
+    本周收款金额(万元):
+      type: 2  # 数字
+    本月累计开票(万元):
+      type: 2  # 数字
+    本月累计收款(万元):
+      type: 2  # 数字
+    本年累计开票(万元):
+      type: 2  # 数字
+    本年累计收款(万元):
+      type: 2  # 数字
+    截止目前未收款金额(万元):
+      type: 2  # 数字
+
+# ============== 开票收款对比表模块 ==============
+
+# 2025年开票明细表（同比用，字段与2025实际表对应）
+invoice_report_2025:
+  table_id: tbl2VYivoTCJa3T3
+  fields:
+    sequence: 发票号码
+    customer_name: 公司名称
+    company: 签约公司
+    year: 开票年
+    month: 开票月
+    day: 开票日
+    date: 收款日期
+    business_type: 业务类型
+    main_business: 主营业务
+    product_type: 产品类型
+    amount: 开票金额
+    unpaid_amount: 不含税金额
+
+# 2025年收款明细表（同比用，字段与2025实际表对应）
+receipt_2025:
+  table_id: tbl69U7mudoBvb7F
+  fields:
+    sequence: 序号
+    customer_name: 收款客户名称
+    company: 收款公司
+    fallback_company: 归属公司
+    year: 收款年份
+    month: 月
+    day: 日
+    date: 开票日期
+    business_type: 业务线
+    main_business: 主营业务
+    product_type: 产品类型
+    amount: 销售收入
+
+# 季度目标表（财务人员在飞书中维护，每行一个业务线）
+quarterly_targets:
+  table_id: tblO5zJYDeagSXQM
+  fields:
+    year: 年份
+    business_line: 业务线
+    q1_target: Q1目标
+    q2_target: Q2目标
+    q3_target: Q3目标
+    q4_target: Q4目标
+    annual_target: 年度目标
+
+# ============== 周报计算配置 ==============
+
+report:
+  unit_name: 万元
+  unit_divisor: 10000
+
+unpaid:
+  include_current_year: true
+  history_years_back: 5
+
+# ============== 未收款明细表（飞书仪表盘）=============
+
+# 未收款客户明细表
+unpaid_customer_detail:
+  table_id: tblaNLSzt4JXKYYa
+  # 字段定义（脚本自动创建）
+  fields:
+    板块:
+      type: 3  # 单选
+      options:
+        - 金融
+        - 评估事业线
+        - 综合
+        - 云征收
+    开票年份:
+      type: 2  # 数字
+    客户名称:
+      type: 1  # 文本
+    开票日期:
+      type: 5  # 日期
+    截止目前未收款金额(万元):
+      type: 2  # 数字
+
+# 年未收款汇总表
+unpaid_year_summary:
+  table_id: tblowPUGtVRd5Shz
+  # 字段定义（脚本自动创建）
+  fields:
+    板块:
+      type: 3  # 单选
+      options:
+        - 金融
+        - 评估事业线
+        - 综合
+        - 云征收
+    年份:
+      type: 2  # 数字
+    累计未收款(万元):
+      type: 2  # 数字
+    未收款占比:
+      type: 2  # 数字
+    该年开票总额(万元):
+      type: 2  # 数字
+    数据生成日期:
+      type: 5  # 日期

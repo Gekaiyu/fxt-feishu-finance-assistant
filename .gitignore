@@ -1,0 +1,22 @@
+# 密钥文件（含飞书凭证）
+config/.env
+
+# 用户提交数据（含客户真实信息）
+submissions/
+
+# Claude 本地配置
+.claude/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# macOS 元数据
+.DS_Store
+._*
+
+# 下载文件
+downloads/
+
+# 其他
+deploy/

@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>开票申请表单</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6fa; color: #333; line-height: 1.6; }
+.container { max-width: 720px; margin: 30px auto; padding: 0 16px; }
+h1 { text-align: center; font-size: 22px; margin-bottom: 24px; color: #1a1a1a; }
+.section { background: #fff; border-radius: 10px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.section-title { font-size: 16px; font-weight: 600; color: #4e6ef2; border-left: 4px solid #4e6ef2; padding-left: 10px; margin-bottom: 18px; }
+.field { margin-bottom: 16px; }
+.field label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+.field label .req { color: #e53935; margin-left: 2px; }
+.field label .hint { font-weight: 400; color: #999; font-size: 12px; margin-left: 6px; }
+.field input, .field select { width: 100%; padding: 9px 12px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 14px; transition: border-color .2s; }
+.field input:focus, .field select:focus { outline: none; border-color: #4e6ef2; box-shadow: 0 0 0 2px rgba(78,110,242,0.15); }
+.field .error-msg { color: #e53935; font-size: 12px; margin-top: 3px; display: none; }
+.checkbox-group { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.checkbox-group label { display: flex; align-items: center; gap: 4px; font-weight: 400; font-size: 14px; cursor: pointer; padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 6px; transition: all .2s; }
+.checkbox-group label:hover { border-color: #4e6ef2; }
+.checkbox-group label.checked { background: #eef1ff; border-color: #4e6ef2; color: #4e6ef2; }
+.product-amounts { margin-top: 12px; }
+.product-amount-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.product-amount-row .pa-label { min-width: 90px; font-size: 14px; }
+.product-amount-row input { flex: 1; }
+.amount-summary { margin-top: 8px; font-size: 13px; padding: 8px 12px; border-radius: 6px; }
+.amount-summary.ok { background: #e8f5e9; color: #2e7d32; }
+.amount-summary.err { background: #fce4ec; color: #c62828; }
+#business-section { display: none; }
+.submit-bar { text-align: center; margin: 24px 0 40px; }
+.submit-btn { display: inline-block; padding: 12px 60px; background: #4e6ef2; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 500; cursor: pointer; transition: background .2s; }
+.submit-btn:hover { background: #3b5bdb; }
+.submit-btn:disabled { background: #bbb; cursor: not-allowed; }
+#success-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 100; justify-content: center; align-items: center; }
+#success-overlay .card { background: #fff; border-radius: 12px; padding: 40px 50px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,0.15); }
+#success-overlay .card h2 { color: #2e7d32; margin-bottom: 10px; }
+#success-overlay .card p { color: #666; }
+#password-overlay { display:flex; position:fixed; inset:0; background:#f5f6fa; z-index:200; justify-content:center; align-items:center; }
+#password-overlay .pw-card { background:#fff; border-radius:12px; padding:40px 48px; text-align:center; box-shadow:0 4px 20px rgba(0,0,0,0.1); min-width:320px; }
+#password-overlay h2 { font-size:18px; margin-bottom:6px; color:#1a1a1a; }
+#password-overlay p { color:#999; font-size:13px; margin-bottom:20px; }
+#password-overlay input { width:100%; padding:10px 14px; border:1px solid #d9d9d9; border-radius:6px; font-size:15px; margin-bottom:12px; text-align:center; letter-spacing:2px; }
+#password-overlay input:focus { outline:none; border-color:#4e6ef2; }
+#password-overlay button { width:100%; padding:11px; background:#4e6ef2; color:#fff; border:none; border-radius:6px; font-size:15px; cursor:pointer; }
+#password-overlay button:hover { background:#3b5bdb; }
+#pw-error { color:#e53935; font-size:13px; margin-top:8px; min-height:18px; }
+</style>
+</head>
+<body>
+<div id="password-overlay">
+  <div class="pw-card">
+    <h2>开票申请系统</h2>
+    <p>请输入访问密码</p>
+    <input type="password" id="pw-input" placeholder="请输入密码" onkeydown="if(event.key==='Enter')checkPassword()">
+    <button onclick="checkPassword()">进入</button>
+    <div id="pw-error"></div>
+  </div>
+</div>
+
+<div class="container">
+  <h1>开票申请录入</h1>
+
+  <!-- 基础信息 -->
+  <div class="section">
+    <div class="section-title">基础信息</div>
+    <div class="field">
+      <label>开票申请时间<span class="req">*</span><span class="hint">格式：YYYY-MM-DD</span></label>
+      <input type="date" id="request_time">
+      <div class="error-msg" id="err_request_time"></div>
+    </div>
+    <div class="field">
+      <label>收款模式<span class="req">*</span></label>
+      <select id="payment_mode"><option value="">请选择</option></select>
+      <div class="error-msg" id="err_payment_mode"></div>
+    </div>
+    <div class="field">
+      <label>签单人<span class="req">*</span></label>
+      <input type="text" id="signer" placeholder="签单人姓名">
+      <div class="error-msg" id="err_signer"></div>
+    </div>
+    <div class="field">
+      <label>申请人<span class="req">*</span></label>
+      <input type="text" id="applicant" placeholder="申请人姓名">
+      <div class="error-msg" id="err_applicant"></div>
+    </div>
+    <div class="field">
+      <label>开票公司<span class="req">*</span></label>
+      <select id="sign_company"><option value="">请选择</option></select>
+      <div class="error-msg" id="err_sign_company"></div>
+    </div>
+    <div class="field">
+      <label>客户名称<span class="req">*</span></label>
+      <input type="text" id="company_name" placeholder="客户公司全称">
+      <div class="error-msg" id="err_company_name"></div>
+    </div>
+    <div class="field">
+      <label>客户纳税人识别号<span class="req">*</span></label>
+      <input type="text" id="tax_id" placeholder="纳税人识别号">
+      <div class="error-msg" id="err_tax_id"></div>
+    </div>
+    <div class="field">
+      <label>发票类型<span class="req">*</span></label>
+      <select id="invoice_type"><option value="">请选择</option></select>
+      <div class="error-msg" id="err_invoice_type"></div>
+    </div>
+    <div class="field">
+      <label>开票金额<span class="req">*</span></label>
+      <input type="number" id="invoice_amount" step="0.01" min="0" placeholder="本次开票金额">
+      <div class="error-msg" id="err_invoice_amount"></div>
+    </div>
+    <div class="field">
+      <label>发票内容<span class="req">*</span></label>
+      <input type="text" id="invoice_content" placeholder="开票内容描述">
+      <div class="error-msg" id="err_invoice_content"></div>
+    </div>
+    <div class="field">
+      <label>需下载的发票格式<span class="req">*</span><span class="hint">（可多选）</span></label>
+      <div class="checkbox-group" id="invoice_format_checkboxes"></div>
+      <div class="error-msg" id="err_invoice_format"></div>
+    </div>
+    <div class="field">
+      <label>合同编码<span class="req">*</span></label>
+      <input type="text" id="contract_no" placeholder="合同编号">
+      <div class="error-msg" id="err_contract_no"></div>
+    </div>
+    <div class="field">
+      <label>合同期限（开始）<span class="req">*</span><span class="hint">格式：YYYY-MM-DD</span></label>
+      <input type="date" id="contract_start">
+      <div class="error-msg" id="err_contract_start"></div>
+    </div>
+    <div class="field">
+      <label>合同期限（停止）<span class="req">*</span><span class="hint">格式：YYYY-MM-DD</span></label>
+      <input type="date" id="contract_end">
+      <div class="error-msg" id="err_contract_end"></div>
+    </div>
+    <div class="field">
+      <label>合同总金额<span class="req">*</span></label>
+      <input type="text" id="contract_amount" placeholder="合同总金额（可填文字）">
+      <div class="error-msg" id="err_contract_amount"></div>
+    </div>
+    <div class="field">
+      <label>本次开票结算期间<span class="req">*</span><span class="hint">格式：YYYY-MM-DD/YYYY-MM-DD</span></label>
+      <input type="text" id="service_period" placeholder="例：2026-01-01/2026-12-31">
+      <div class="error-msg" id="err_service_period"></div>
+    </div>
+    <div class="field">
+      <label>业务类型<span class="req">*</span></label>
+      <select id="business_type" onchange="onBusinessTypeChange()"><option value="">请选择</option></select>
+      <div class="error-msg" id="err_business_type"></div>
+    </div>
+  </div>
+
+  <!-- 业务专属信息（动态渲染） -->
+  <div class="section" id="business-section">
+    <div class="section-title">业务专属信息</div>
+    <div id="business-fields"></div>
+  </div>
+
+  <!-- 备注 -->
+  <div class="field">
+    <label>是否需要备注</label>
+    <select id="remark_needed" onchange="onRemarkNeededChange()"><option value="no">否</option><option value="yes">是</option></select>
+    <div class="error-msg" id="err_remark_needed"></div>
+  </div>
+  <div class="field" id="remark_field" style="display:none;">
+    <label>备注</label>
+    <textarea id="remark" rows="5" placeholder="选填，可填写特殊备注给财务人员"></textarea>
+    <div class="error-msg" id="err_remark"></div>
+  </div>
+
+  <div class="submit-bar">
+    <button class="submit-btn" onclick="submitForm()">提交开票申请</button>
+  </div>
+</div>
+
+<!-- 成功弹窗 -->
+<div id="success-overlay">
+  <div class="card">
+    <h2>提交成功</h2>
+    <p>数据已提交，请返回命令行确认。</p>
+    <p style="margin-top:8px;color:#999;font-size:13px;">可以关闭此页面</p>
+  </div>
+</div>
+
+<script>
+/*__FORM_CONFIG__*/
+
+// ========== 密码验证 ==========
+(function initPassword() {
+  var pwd = (FORM_CONFIG.form_password || "").toString();
+  if (!pwd) { document.getElementById("password-overlay").style.display = "none"; return; }
+  if (sessionStorage.getItem("fxt_auth") === pwd) {
+    document.getElementById("password-overlay").style.display = "none";
+  }
+})();
+
+function checkPassword() {
+  var pwd = (FORM_CONFIG.form_password || "").toString();
+  var input = document.getElementById("pw-input").value;
+  if (input === pwd) {
+    sessionStorage.setItem("fxt_auth", pwd);
+    document.getElementById("password-overlay").style.display = "none";
+  } else {
+    document.getElementById("pw-error").textContent = "密码错误，请重试";
+    document.getElementById("pw-input").value = "";
+    document.getElementById("pw-input").focus();
+  }
+}
+
+// ========== 初始化 ==========
+(function init() {
+  var cf = FORM_CONFIG.common_fields || {};
+  fillSelect("payment_mode", cf.payment_modes || []);
+  fillSelect("sign_company", cf.invoice_companies || []);
+  fillSelect("invoice_type", cf.invoice_types || []);
+  // 发票格式：多选 checkbox
+  var fmtContainer = document.getElementById('invoice_format_checkboxes');
+  (cf.invoice_formats || []).forEach(function(opt) {
+    var lbl = document.createElement('label');
+    lbl.innerHTML = '<input type="checkbox" name="invoice_format" value="' + opt + '"> ' + opt;
+    fmtContainer.appendChild(lbl);
+  });
+  fillSelect("business_type", FORM_CONFIG.business_types || []);
+
+  // 默认日期为今天
+  var today = new Date().toISOString().slice(0, 10);
+  document.getElementById("request_time").value = today;
+})();
+
+function fillSelect(id, options) {
+  var el = document.getElementById(id);
+  options.forEach(function(opt) {
+    var o = document.createElement("option");
+    o.value = opt; o.textContent = opt;
+    el.appendChild(o);
+  });
+}
+
+// ========== 业务类型切换 ==========
+function onBusinessTypeChange() {
+  var bt = document.getElementById("business_type").value;
+  var sec = document.getElementById("business-section");
+  var container = document.getElementById("business-fields");
+  container.innerHTML = "";
+
+  if (!bt) { sec.style.display = "none"; return; }
+  sec.style.display = "block";
+
+  var fields = FORM_CONFIG.business_fields[bt];
+  if (!fields) return;
+
+  // 按 region -> settlement_method -> product_type 顺序渲染
+  var order = ["region", "settlement_method", "product_type"];
+  order.forEach(function(key) {
+    var cfg = fields[key];
+    if (!cfg) return;
+
+    if (cfg.fixed_value) {
+      // 固定值字段（只读显示）
+      var div = document.createElement("div");
+      div.className = "field";
+      div.innerHTML = '<label>' + cfg.field_name + '</label>' +
+        '<input type="text" value="' + cfg.fixed_value + '" readonly style="background:#f5f5f5;color:#666;">' +
+        '<input type="hidden" id="biz_' + key + '" value="' + cfg.fixed_value + '">';
+      container.appendChild(div);
+    } else if (cfg.multi_select) {
+      // 多选 checkbox（产品类型）
+      var div = document.createElement("div");
+      div.className = "field";
+      div.innerHTML = '<label>' + cfg.field_name + '<span class="req">*</span>' +
+        '<span class="hint">可多选，勾选后填写各产品金额</span></label>' +
+        '<div class="checkbox-group" id="product_checkboxes"></div>' +
+        '<div class="product-amounts" id="product_amounts"></div>' +
+        '<div class="amount-summary" id="amount_summary" style="display:none;"></div>' +
+        '<div class="error-msg" id="err_product_type"></div>';
+      container.appendChild(div);
+
+      var cbGroup = div.querySelector("#product_checkboxes");
+      (cfg.options || []).forEach(function(opt) {
+        var lbl = document.createElement("label");
+        lbl.innerHTML = '<input type="checkbox" value="' + opt + '" onchange="onProductCheck(this)"> ' + opt;
+        cbGroup.appendChild(lbl);
+      });
+    } else {
+      // 普通下拉选择
+      var div = document.createElement("div");
+      div.className = "field";
+      div.innerHTML = '<label>' + cfg.field_name + '<span class="req">*</span></label>' +
+        '<select id="biz_' + key + '"><option value="">请选择</option></select>' +
+        '<div class="error-msg" id="err_biz_' + key + '"></div>';
+      container.appendChild(div);
+      var sel = div.querySelector("select");
+      (cfg.options || []).forEach(function(opt) {
+        var o = document.createElement("option");
+        o.value = opt; o.textContent = opt;
+        sel.appendChild(o);
+      });
+    }
+  });
+}
+
+// ========== 产品类型多选 ==========
+function onProductCheck(cb) {
+  var lbl = cb.parentElement;
+  if (cb.checked) { lbl.classList.add("checked"); } else { lbl.classList.remove("checked"); }
+  rebuildAmountInputs();
+}
+
+function onRemarkNeededChange() {
+  var need = document.getElementById("remark_needed").value;
+  document.getElementById("remark_field").style.display = (need === "yes") ? "block" : "none";
+  if (need === "no") {
+    document.getElementById("remark").value = "";
+  }
+}
+
+function rebuildAmountInputs() {
+  var container = document.getElementById("product_amounts");
+  if (!container) return;
+  container.innerHTML = "";
+
+  var checked = getCheckedProducts();
+  if (checked.length === 0) {
+    var summary = document.getElementById("amount_summary");
+    if (summary) summary.style.display = "none";
+    return;
+  }
+
+  checked.forEach(function(name) {
+    var row = document.createElement("div");
+    row.className = "product-amount-row";
+    row.innerHTML = '<span class="pa-label">' + name + '：</span>' +
+      '<input type="number" step="0.01" min="0" class="product-amt-input" data-product="' + name + '" ' +
+      'placeholder="请输入金额" oninput="updateAmountSummary()">';
+    container.appendChild(row);
+  });
+
+  updateAmountSummary();
+}
+
+function getCheckedProducts() {
+  var cbs = document.querySelectorAll("#product_checkboxes input[type=checkbox]:checked");
+  var result = [];
+  cbs.forEach(function(cb) { result.push(cb.value); });
+  return result;
+}
+
+function updateAmountSummary() {
+  var summary = document.getElementById("amount_summary");
+  if (!summary) return;
+
+  var invoiceAmt = parseFloat(document.getElementById("invoice_amount").value) || 0;
+  var inputs = document.querySelectorAll(".product-amt-input");
+  var total = 0;
+  inputs.forEach(function(inp) { total += parseFloat(inp.value) || 0; });
+
+  if (getCheckedProducts().length === 0) {
+    summary.style.display = "none";
+    return;
+  }
+
+  summary.style.display = "block";
+  var diff = Math.abs(total - invoiceAmt);
+  if (diff <= 0.01 && invoiceAmt > 0) {
+    summary.className = "amount-summary ok";
+    summary.textContent = "产品金额合计：" + total.toFixed(2) + " 元 = 开票金额 " + invoiceAmt.toFixed(2) + " 元";
+  } else {
+    summary.className = "amount-summary err";
+    summary.textContent = "产品金额合计：" + total.toFixed(2) + " 元，开票金额：" + invoiceAmt.toFixed(2) + " 元（差额 " + diff.toFixed(2) + " 元）";
+  }
+}
+
+// 开票金额变化时也更新摘要
+document.getElementById("invoice_amount").addEventListener("input", updateAmountSummary);
+
+// ========== 表单验证 ==========
+function clearErrors() {
+  document.querySelectorAll(".error-msg").forEach(function(el) { el.style.display = "none"; el.textContent = ""; });
+}
+
+function showError(id, msg) {
+  var el = document.getElementById(id);
+  if (el) { el.textContent = msg; el.style.display = "block"; }
+}
+
+function validateForm() {
+  clearErrors();
+  var ok = true;
+
+  // 基础必填字段
+  var required = [
+    "request_time", "payment_mode", "signer", "applicant", "sign_company",
+    "company_name", "tax_id", "invoice_type", "invoice_amount", "invoice_content",
+    "contract_no", "contract_start", "contract_end",
+    "contract_amount", "service_period", "business_type"
+  ];
+
+  required.forEach(function(key) {
+    var el = document.getElementById(key);
+    if (!el || !el.value.trim()) {
+      showError("err_" + key, "此项为必填");
+      ok = false;
+    }
+  });
+
+  // 发票格式多选验证
+  var fmtChecked = document.querySelectorAll('input[name="invoice_format"]:checked');
+  if (fmtChecked.length === 0) {
+    showError("err_invoice_format", "请选择至少一项");
+    ok = false;
+  }
+
+  // 金额必须为正数
+  var amt = parseFloat(document.getElementById("invoice_amount").value);
+  if (amt <= 0 || isNaN(amt)) {
+    showError("err_invoice_amount", "请输入有效的正数金额");
+    ok = false;
+  }
+
+  var cAmt = document.getElementById("contract_amount").value.trim();
+  if (!cAmt) {
+    showError("err_contract_amount", "请填写合同总金额");
+    ok = false;
+  }
+
+  // 业务专属字段验证
+  var bt = document.getElementById("business_type").value;
+  if (bt) {
+    var fields = FORM_CONFIG.business_fields[bt] || {};
+
+    // region
+    if (fields.region && !fields.region.fixed_value) {
+      var regionEl = document.getElementById("biz_region");
+      if (regionEl && !regionEl.value) {
+        showError("err_biz_region", "此项为必填");
+        ok = false;
+      }
+    }
+
+    // settlement_method
+    if (fields.settlement_method && !fields.settlement_method.fixed_value) {
+      var smEl = document.getElementById("biz_settlement_method");
+      if (smEl && !smEl.value) {
+        showError("err_biz_settlement_method", "此项为必填");
+        ok = false;
+      }
+    }
+
+    // product_type
+    if (fields.product_type) {
+      var checked = getCheckedProducts();
+      if (checked.length === 0) {
+        showError("err_product_type", "请至少选择一个产品类型");
+        ok = false;
+      } else if (fields.product_type.need_amount) {
+        // 验证每个产品金额
+        var total = 0;
+        var allFilled = true;
+        document.querySelectorAll(".product-amt-input").forEach(function(inp) {
+          var v = parseFloat(inp.value);
+          if (isNaN(v) || v <= 0) { allFilled = false; }
+          else { total += v; }
+        });
+
+        if (!allFilled) {
+          showError("err_product_type", "请填写每个产品的金额");
+          ok = false;
+        } else if (Math.abs(total - amt) > 0.01) {
+          showError("err_product_type", "产品金额合计（" + total.toFixed(2) + "）与开票金额（" + amt.toFixed(2) + "）不一致");
+          ok = false;
+        }
+      }
+    }
+  }
+
+  return ok;
+}
+
+// ========== 提交 ==========
+function submitForm() {
+  if (!validateForm()) {
+    // 滚动到第一个错误
+    var firstErr = document.querySelector(".error-msg[style*='block']");
+    if (firstErr) firstErr.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+
+  var bt = document.getElementById("business_type").value;
+  var fields = FORM_CONFIG.business_fields[bt] || {};
+
+  // 收集基础数据
+  var data = {
+    request_time: document.getElementById("request_time").value,
+    payment_mode: document.getElementById("payment_mode").value,
+    signer: document.getElementById("signer").value.trim(),
+    applicant: document.getElementById("applicant").value.trim(),
+    sign_company: document.getElementById("sign_company").value,
+    company_name: document.getElementById("company_name").value.trim(),
+    tax_id: document.getElementById("tax_id").value.trim(),
+    invoice_type: document.getElementById("invoice_type").value,
+    invoice_amount: parseFloat(document.getElementById("invoice_amount").value),
+    invoice_content: document.getElementById("invoice_content").value.trim(),
+    invoice_format: Array.from(document.querySelectorAll('input[name="invoice_format"]:checked')).map(el => el.value).join(','),
+    contract_no: document.getElementById("contract_no").value.trim(),
+    contract_start: document.getElementById("contract_start").value,
+    contract_end: document.getElementById("contract_end").value,
+    contract_amount: document.getElementById("contract_amount").value.trim(),
+    service_period: document.getElementById("service_period").value.trim(),
+    business_type: bt,
+    remark: document.getElementById("remark").value.trim(),
+  };
+
+  // 收集业务专属数据
+  if (fields.region) {
+    var regionEl = document.getElementById("biz_region");
+    data.region = regionEl ? regionEl.value : (fields.region.fixed_value || "");
+  }
+
+  if (fields.settlement_method) {
+    var smEl = document.getElementById("biz_settlement_method");
+    data.settlement_method = smEl ? smEl.value : (fields.settlement_method.fixed_value || "");
+  }
+
+  if (fields.product_type) {
+    var checked = getCheckedProducts();
+    data.product_type = checked.join(",");
+
+    if (fields.product_type.need_amount) {
+      var amounts = {};
+      document.querySelectorAll(".product-amt-input").forEach(function(inp) {
+        amounts[inp.dataset.product] = parseFloat(inp.value);
+      });
+      data.product_amounts = amounts;
+    }
+  }
+
+  // 禁用按钮
+  var btn = document.querySelector(".submit-btn");
+  btn.disabled = true;
+  btn.textContent = "提交中...";
+
+  fetch("/submit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  }).then(function(resp) {
+    return resp.json();
+  }).then(function(result) {
+    if (result.status === "ok") {
+      document.getElementById("success-overlay").style.display = "flex";
+    }
+  }).catch(function(err) {
+    alert("提交失败：" + err.message);
+    btn.disabled = false;
+    btn.textContent = "提交开票申请";
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+# 周报生成规则配置
+#
+# 定义各业务板块的分类规则和计算方式
+
+report:
+  sheet_name: 周报-房讯通
+  check_sheet_name: 核对明细
+  unit_name: 万元
+  unit_divisor: 10000
+
+unpaid:
+  include_current_year: true
+  history_years_back: 5
+
+blocks:
+  - key: finance
+    title: 金融
+    row_dimension: 产品
+    base_filters:
+      business_type: 金融
+    rows:
+      - label: 金融
+        filters:
+          product_type_exclude:
+            - V估价
+      - label: V估价
+        filters:
+          product_type:
+            - V估价
+      - label: 总计
+        type: total
+
+  - key: appraisal
+    title: 评估事业线
+    row_dimension: 产品
+    base_filters:
+      business_type: 评估
+    unpaid_filters:
+      main_business:
+        - 房地产评估
+        - 灵顾
+    rows:
+      - label: 估价宝
+        filters:
+          product_type: 估价宝
+      - label: 电子签章
+        filters:
+          product_type: 电子签章
+      - label: 快评估
+        filters:
+          product_type: 快评估
+      - label: 灵顾
+        filters:
+          main_business: 灵顾
+      - label: 报告工厂
+        filters:
+          product_type: 报告工厂
+      - label: 总计
+        type: total
+
+  - key: general
+    title: 综合
+    row_dimension: 产品
+    base_filters:
+      main_business:
+        - 论坛
+        - 查勘
+    rows:
+      - label: 论坛
+        filters:
+          main_business: 论坛
+      - label: 查勘
+        filters:
+          main_business: 查勘
+      - label: 总计
+        type: total
+
+  - key: cloud
+    title: 云征收
+    row_dimension: 公司
+    base_filters:
+      business_type: 云征收
+    rows:
+      - label: 华云声
+        filters:
+          company_exclude: 易征
+      - label: 易征
+        filters:
+          company: 易征
+      - label: 总计
+        type: total

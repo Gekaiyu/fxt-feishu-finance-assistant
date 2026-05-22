@@ -1,0 +1,140 @@
+# 开票录入助手业务配置
+#
+# 此配置文件存放业务相关配置（非敏感凭证）
+# 飞书凭证请配置在 .env 文件中
+
+# 业务类型选项
+business_types:
+  options:
+    - 金融
+    - 评估
+    - 云征收
+    - 综合
+
+# 业务类型专属字段配置
+business_fields:
+  金融:
+    region:
+      field_name: 归属大区
+      options:
+        - 北方区
+        - 南方区
+        - 大客户部
+        - 市场部
+        - 其它
+    settlement_method:
+      field_name: 结算方式
+      options:
+        - 包年
+        - 后结算
+        - 预充值
+    product_type:
+      field_name: 产品类型
+      options:
+        - 自动估值
+        - 人工询价
+        - 押品复估
+        - 数据服务
+        - VQ平台
+        - 样本案例
+        - 远程查勘
+        - 楼盘评级
+        - 电子报告
+        - 其它
+      multi_select: true
+      need_amount: true
+
+  评估:
+    region:
+      field_name: 归属大区
+      options:
+        - 估价宝
+        - 线上营销组
+        - 其它
+    settlement_method:
+      field_name: 结算方式
+      options:
+        - 按使用量结算
+        - 按使用时间结算
+    product_type:
+      field_name: 产品类型
+      options:
+        - 估价宝
+        - 电子签章
+        - 快评估
+        - 灵顾
+        - 其它
+      multi_select: true
+      need_amount: true
+
+  云征收:
+    region:
+      field_name: 归属大区
+      options:
+        - 评估事业中心
+        - 大湾区事业中心
+        - 衢州事业中心
+    settlement_method:
+      field_name: 结算方式
+      options:
+        - 云征收SAAS服务
+        - 云征收项目服务费
+        - 征收软件开发及维保
+        - 云征收设备
+        - 航拍服务费
+        - 其它
+    product_type:
+      field_name: 产品类型
+      options:
+        - 评估端
+        - 全程端
+        - 航拍服务
+        - 征收项目
+        - 综合端
+        - 其它
+      multi_select: true
+      need_amount: true
+
+  综合:
+    product_type:
+      field_name: 产品类型
+      options:
+        - 查勘
+        - 论坛
+        - 其它
+      multi_select: true
+      need_amount: true
+    settlement_method:
+      field_name: 结算方式
+      fixed_value: 按次结算
+
+# 通用字段选项
+common_fields:
+  payment_modes:
+    - 新签
+    - 续费
+  invoice_companies:
+    - 房讯通
+    - 报数
+    - 华云声
+    - 易征
+    - 其它
+  invoice_types:
+    - 电子专票
+    - 电子普票
+    - 纸质专票
+    - 纸质普票
+  invoice_formats:
+    - PDF版
+    - OFD版
+    - XML版
+
+# 发票匹配配置
+invoice_match:
+  amount_match_tolerance: 0.01
+
+# 表单访问密码（公网部署时启用）
+form_password: {你的表单密码}
+
+# 公网表单地址
+form_url: {你的公网表单地址}
